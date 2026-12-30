@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="vi" data-lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iOSManager – Quản lý iPhone, iPad trên Windows</title>
+<meta name="description" content="iOSManager: xem tình trạng máy, kiểm tra linh kiện, sao lưu, chép ảnh nhạc, cài app và flash firmware cho iPhone, iPad ngay trên Windows.">
+<meta property="og:title" content="iOSManager – Quản lý iPhone, iPad trên Windows">
+<meta property="og:description" content="Kiểm tra máy, sao lưu, ảnh, nhạc, app và flash firmware cho iPhone, iPad, tất cả trong một ứng dụng Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lethuyqn288.github.io/iOSManager-releases/">
+<meta property="og:image" content="https://lethuyqn288.github.io/iOSManager-releases/anh/bia.png">
+<meta property="og:image:width" content="1770">
+<meta property="og:image:height" content="983">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://lethuyqn288.github.io/iOSManager-releases/">
+<meta name="theme-color" content="#2fa44b">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+/* Màu lấy từ app (app/src/ui/gloss.rs, modern.rs) */
+:root{
+  --g0:#2fa44b; --g1:#55bf5b; --g2:#80d96d; --g3:#9eec7c;
+  --grad:linear-gradient(90deg,#2fa44b 0%,#40b453 17%,#55bf5b 33%,#6acd63 50%,#80d96d 67%,#94e775 84%,#9eec7c 100%);
+  --grad-frame:linear-gradient(100deg,#2fa44b 0%,#55bf5b 35%,#80d96d 72%,#9eec7c 100%);
+  --pale:linear-gradient(90deg,#e4fbd8,#c4f3ae);
+  --ink:#062b12; --ink-2:#3c4a40; --ink-3:#6c7a70;
+  --link:#17803c; --soft:#ecf9e5; --soft-line:#c9ebbb;
+  --bg:#f4f7f3; --card:#ffffff; --line:#dfe6dd;
+  --warn-bg:#fff7e6; --warn-line:#f0b429;
+  --font:"Segoe UI", Inter, system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%;display:block}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+
+/* Song ngữ: phần tử có lang="vi" / lang="en" chỉ hiện khi đúng ngôn ngữ đang chọn */
+html[data-lang="vi"] [lang="en"]{display:none !important}
+html[data-lang="en"] [lang="vi"]{display:none !important}
+
+/* Nút viên thuốc có dải xanh, vệt sáng và bóng đổ (giống nút chính trong app) */
+.btn{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:10px;font-weight:600;font-size:17px;padding:13px 26px;border-radius:999px;border:0;cursor:pointer;position:relative;transition:transform .15s, box-shadow .15s, filter .15s}
+.btn:hover{text-decoration:none}
+.btn-main{background:var(--grad);color:var(--ink);box-shadow:0 8px 20px rgba(47,164,75,.38),0 2px 4px rgba(6,43,18,.18),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn-main::before{content:"";position:absolute;left:12px;right:12px;top:3px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.btn-main:hover{transform:translateY(-1px);filter:brightness(1.04);box-shadow:0 12px 26px rgba(47,164,75,.44),0 2px 4px rgba(6,43,18,.2),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn-main:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(47,164,75,.35)}
+.btn-main svg{width:22px;height:22px}
+.btn > *{position:relative;z-index:1}
+.btn-main small{display:block;font-weight:400;font-size:13px;opacity:.85}
+
+/* Thanh trên: dải xanh như khung cửa sổ app */
+.top{background:var(--grad-frame);color:var(--ink);position:sticky;top:0;z-index:10;transition:box-shadow .25s}
+.top:not(.solid){background:none}
+.top.solid{box-shadow:0 2px 10px rgba(6,43,18,.18)}
+.nojs .top{background:var(--grad-frame)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:60px;min-height:60px}
+.nav{display:flex;gap:22px;margin-left:auto}
+.nav a{color:var(--ink);font-size:15px;white-space:nowrap;opacity:.88}
+.nav a:hover{opacity:1}
+.langs{display:flex;flex:none;background:rgba(255,255,255,.45);border-radius:999px;padding:3px}
+.langs button{font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--ink);border:0;padding:4px 12px;border-radius:999px;cursor:pointer}
+.langs button.on{background:#fff;box-shadow:0 1px 3px rgba(6,43,18,.2)}
+
+/* Banner đầu trang: 3 cảnh tự chuyển */
+.stage{background:var(--grad-frame);color:var(--ink);position:relative;overflow:hidden;margin-top:-60px;padding-top:60px}
+.stage::before,.stage::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.stage::before{width:620px;height:620px;left:-260px;bottom:-380px;background:rgba(255,255,255,.13)}
+.stage::after{width:760px;height:760px;right:-240px;top:-420px;background:rgba(255,255,255,.16)}
+.stage .wrap{position:relative;z-index:1}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.15fr);gap:36px;align-items:center;padding-top:24px;padding-bottom:40px}
+.stack{display:grid}
+.stack>.s{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transition:opacity .45s ease,visibility 0s .45s}
+.stack>.s.on{visibility:visible;opacity:1;transition:opacity .6s ease .15s,visibility 0s}
+.txt>.s{align-self:end}
+.txt>.s>*{transform:translateY(22px);transition:transform .45s ease}
+.txt>.s.on>*{transform:none;transition:transform .7s cubic-bezier(.2,.8,.2,1) .15s}
+.txt>.s.on>.sub{transition-delay:.23s}
+.txt>.s.on>.pitch{transition-delay:.31s}
+.txt h1,.txt h2{font-size:44px;line-height:1.12;margin:0 0 10px;letter-spacing:-.8px}
+.txt h2{font-size:32px;letter-spacing:-.5px}
+.txt .sub{font-size:20px;line-height:1.35;font-weight:600;margin:0 0 14px}
+.txt .pitch{font-size:16px;line-height:1.65;margin:0 0 24px;max-width:520px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cta .btn{background:#fff;color:#12692f;font-size:15px;padding:9px 22px;gap:9px;line-height:1.35;box-shadow:0 8px 20px rgba(6,43,18,.22)}
+.cta .btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(6,43,18,.28)}
+.cta .btn svg{width:18px;height:18px}
+.cta .btn small{display:block;font-weight:400;font-size:12px;color:var(--ink-2)}
+.meta{margin-top:14px;font-size:14px}
+/* Cửa sổ app: bấm tab để chuyển cảnh, vạch chạy hết thì tự sang tab sau */
+.app{display:grid;grid-template-columns:172px minmax(0,1fr);grid-template-rows:46px 402px 16px;background:var(--grad-frame);box-shadow:0 24px 54px rgba(6,43,18,.34),0 0 0 1px rgba(255,255,255,.35)}
+.ttl{grid-area:1/1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px}
+.ttl img{border-radius:5px}
+.tt{grid-area:1/2;display:flex;align-items:center;gap:2px;min-width:0;padding-right:8px}
+.sd{grid-area:2/1;min-width:0;padding:6px 8px;display:flex;flex-direction:column;min-height:0}
+.sd hr{width:100%;border:0;border-top:1px solid rgba(255,255,255,.35);margin:6px 0}
+.app button{font:inherit;font-size:12.5px;line-height:1.25;color:var(--ink);background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:7px;position:relative;text-align:left;transition:background .2s}
+.app button svg{width:15px;height:15px;flex:none}
+.app button:hover{background:rgba(255,255,255,.25)}
+.app button.on{background:#fff;color:#12692f;font-weight:600;box-shadow:0 2px 6px rgba(6,43,18,.18)}
+.app button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.tt button{flex:0 1 auto;height:32px;padding:0 6px;white-space:nowrap;font-size:11.5px;gap:4px}
+.sd button{min-height:27px;padding:3px 8px}
+.app button i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#2fa44b;transform:scaleX(0);transform-origin:left}
+.play .app button.on i{animation:run 5s linear both}
+@keyframes run{from{transform:scaleX(0)}to{transform:none}}
+.panes{background:#f2f2f2;overflow:hidden;grid-area:2/2;min-width:0;grid-template-rows:100%}
+.ft{grid-area:3/1/4/3}
+.p{display:flex;flex-direction:column;justify-content:center;padding:22px 26px;transform:translateX(46px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s !important}
+.p.on{transform:none;transition:opacity .5s ease .08s,transform .7s cubic-bezier(.2,.8,.2,1) .08s,visibility 0s !important}
+.kn{width:auto;height:350px;margin:0 auto;object-fit:contain}
+
+/* Hình minh hoạ trong từng tab */
+.p u{text-decoration:none}
+.row,.t{opacity:0;transform:translateY(12px)}
+.on>* .t,.on>.rs .row,.on>.fl .row,.on .rs .row{opacity:1;transform:none;transition:opacity .45s ease calc(.2s + var(--i)*.06s),transform .45s ease calc(.2s + var(--i)*.06s)}
+.on>.tl>.t{opacity:1;transform:none;transition:opacity .45s ease calc(.15s + var(--i)*.04s),transform .45s ease calc(.15s + var(--i)*.04s)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);padding:11px 14px;margin:0 0 8px;font-size:14.5px}
+.row:last-child{margin-bottom:0}
+.row u{font-weight:600;font-size:12.5px;color:#12692f;background:var(--soft);padding:2px 10px;border-radius:99px;white-space:nowrap}
+.row.w u{color:#7a4b00;background:#fdeccb}
+.fl .row{display:block;padding:16px 18px;margin-bottom:12px}
+.fl .row div{display:flex;justify-content:space-between;font-weight:600}
+.bar{display:block;height:8px;border-radius:8px;background:#e3e9e1;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:var(--p);border-radius:8px;background:var(--grad);transform:scaleX(0);transform-origin:left}
+.on .bar i{transform:none;transition:transform 2.6s cubic-bezier(.3,.6,.4,1) .5s}
+.tl{display:grid;gap:10px}
+.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}
+.t{background:#fff;border:1px solid var(--line);padding:10px;font-size:13px;text-align:center;min-width:0}
+.t span{display:block}
+.t u{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#12692f;background:var(--soft);padding:1px 12px;border-radius:99px}
+.c3 .t{min-height:84px;display:flex;align-items:center;justify-content:center}
+.c5 .t{padding:0;border:0;background:none}
+.th{display:block;height:58px;width:58px;margin:0 auto 8px;border-radius:13px}
+.c5 .th{width:100%;height:92px;margin:0;border-radius:0}
+.chk{display:grid;grid-template-columns:160px 1fr;gap:26px;align-items:center}
+.ph{position:relative;width:140px;height:280px;justify-self:center;flex:none;border-radius:25px;background:#0d1a12;padding:7px}
+.ph>span{display:block;position:relative;height:100%;border-radius:19px;overflow:hidden;background:linear-gradient(160deg,#17803c,#80d96d)}
+.ph>span::before{content:"";position:absolute;left:50%;top:9px;width:40px;height:11px;margin-left:-20px;border-radius:9px;background:#0d1a12}
+.ph em{position:absolute;left:0;right:0;top:0;height:60px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.6));border-bottom:2px solid #fff}
+.on .ph em{animation:scan 2.4s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-46px)}to{transform:translateY(206px)}}
+.fc{position:relative;width:160px;height:160px;display:flex;align-items:center;justify-content:center;color:#17803c}
+.fc svg{width:104px;height:104px}
+.fc em{position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:50%;border:4px solid #d5e6cd;border-top-color:#2fa44b}
+.on .fc em{animation:spin 1.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.two{flex-direction:row;gap:28px}
+.two .ph{width:124px;height:248px}
+.wvb{width:100%;background:#fff;border:1px solid var(--line);padding:20px 16px}
+.wv{display:flex;align-items:center;gap:4px;height:130px}
+.wv i{flex:1;background:#d3ddcf;border-radius:3px}
+.wv i.in{background:var(--g0)}
+.on .wv i.in{animation:beat 1s ease-in-out infinite alternate}
+.wv i.in:nth-child(3n){animation-delay:-.35s}.wv i.in:nth-child(3n+1){animation-delay:-.7s}
+@keyframes beat{from{transform:scaleY(.72)}to{transform:scaleY(1.06)}}
+.pill{background:var(--grad);font-weight:600;font-size:14px;padding:8px 22px;border-radius:99px;box-shadow:0 5px 12px rgba(47,164,75,.35)}
+.lk{display:flex;gap:9px}
+.lk i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--g0);opacity:.25}
+.on .lk i{animation:go 1.2s ease-in-out infinite}
+.lk i:nth-child(2){animation-delay:.18s !important}.lk i:nth-child(3){animation-delay:.36s !important}.lk i:nth-child(4){animation-delay:.54s !important}
+@keyframes go{0%,100%{opacity:.25;transform:none}40%{opacity:1;transform:scale(1.25)}}
+.lap{width:240px;border-bottom:12px solid #b9c4b6;border-radius:0 0 10px 10px;padding:0 16px}
+.lap b{display:block;height:132px;border:7px solid #0d1a12;border-bottom-width:9px;border-radius:9px 9px 0 0;background:linear-gradient(140deg,#2fa44b,#9eec7c)}
+.cap{font-size:13px;color:var(--ink-3);margin-top:12px}
+
+/* Khối chung */
+section{padding:76px 0}
+.head{max-width:760px;margin:0 auto 40px;text-align:center}
+.head h2{font-size:32px;margin:0 0 10px;letter-spacing:-.3px}
+.head p{margin:0;color:var(--ink-2);font-size:17px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* Tính năng (thẻ vuông như trong app) */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{background:var(--card);border:1px solid var(--line);padding:22px 22px 20px;transition:border-color .15s, box-shadow .15s, transform .15s}
+.feat:hover{border-color:var(--soft-line);box-shadow:0 10px 26px rgba(6,43,18,.08);transform:translateY(-2px)}
+.ico{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--pale);color:var(--ink);margin-bottom:14px}
+.ico svg{width:22px;height:22px}
+.feat h3{font-size:17px;margin:0 0 6px}
+.feat p{margin:0;font-size:15px;color:var(--ink-2)}
+.tools{margin-top:28px;background:#fff;border:1px solid var(--line);padding:22px 24px}
+.tools h3{margin:0 0 12px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--soft);border:1px solid var(--soft-line);border-radius:999px;padding:5px 13px;font-size:14px;color:var(--ink)}
+.langs-line{margin-top:14px;font-size:14px;color:var(--ink-2)}
+
+/* Ảnh app */
+
+/* Cài đặt */
+.steps ol{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);padding:22px 20px 22px;overflow-wrap:anywhere}
+.steps li::before{content:counter(s);margin-bottom:14px;width:34px;height:34px;background:var(--grad);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:999px;box-shadow:0 4px 10px rgba(47,164,75,.3)}
+.steps li b{display:block;font-size:17px;margin-bottom:2px}
+.steps li span{color:var(--ink-2);font-size:15px}
+code{font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;font-size:.92em;background:var(--soft);padding:1px 6px;border:1px solid var(--soft-line);white-space:nowrap}
+code.js-zip{white-space:normal;word-break:break-all}
+code.dai{white-space:normal;overflow-wrap:anywhere}
+
+/* Hỏi đáp */
+.faq{}
+details{background:#fff;border:1px solid var(--line);margin-bottom:10px}
+summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;font-weight:600;font-size:16px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:20px;top:12px;font-size:22px;font-weight:400;color:var(--link)}
+details[open] summary::after{content:"–"}
+details[open]{border-color:var(--soft-line)}
+details .a{padding:0 20px 18px;color:var(--ink-2);font-size:15px}
+details .a p{margin:0 0 8px}
+
+/* Cuối trang */
+footer{background:var(--grad-frame);color:var(--ink);font-size:14px;padding:26px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center}
+footer a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+footer .sp{margin-left:auto}
+
+/* Hiện dần khi cuộn tới */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s ease, transform .5s ease}
+.rv.in{opacity:1;transform:none}
+.nojs .rv{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.stage *,.stage *::before{transition:none !important;animation:none !important}.rv{opacity:1;transform:none;transition:none}.btn,.feat{transition:none}}
+
+/* Màn hình hẹp */
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr 1fr}
+  .steps ol{grid-template-columns:1fr 1fr}
+}
+@media (max-width:1000px){
+  .scene{grid-template-columns:1fr;gap:30px;padding-top:34px}
+  .txt h1,.txt h2{font-size:34px}
+}
+@media (min-width:1001px) and (max-width:1240px),(min-width:761px) and (max-width:860px){.tt button svg{display:none}}
+/* Màn hình nhỏ: hai hàng tab vuốt ngang */
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:42px auto auto 380px 10px}
+  .tt{grid-area:2/1}.sd{grid-area:3/1}.panes{grid-area:4/1}.ft{grid-area:5/1}
+  .tt,.sd{flex-direction:row;overflow-x:auto;padding:0 8px 8px;gap:4px}
+  .app button{flex:none;white-space:nowrap;height:32px;padding:0 10px}
+  .sd hr{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .top .wrap{gap:12px}
+  .nav{display:none}
+  .langs{margin-left:auto}
+  .txt h1,.txt h2{font-size:29px}
+  .chk{grid-template-columns:1fr}
+  .chk .ph,.chk .fc{display:none}
+  .p{padding:16px}
+  .c4{grid-template-columns:repeat(2,1fr)}
+  .c4 .t:nth-child(n+5){display:none}
+  .c3{grid-template-columns:repeat(2,1fr)}
+  .c3 .t:nth-child(n+7){display:none}
+  .c5{grid-template-columns:repeat(3,1fr)}
+  .c5 .t:nth-child(n+10){display:none}
+  .two{gap:14px}
+  .two .ph{width:84px;height:168px}
+  .lap{width:130px;padding:0 8px}
+  .lap b{height:80px}
+  .btn{width:100%;justify-content:center}
+  .grid,.steps ol{grid-template-columns:1fr}
+  section{padding:52px 0}
+  .head h2{font-size:26px}
+  footer .sp{margin-left:0}
+}
+</style>
+</head>
+<body class="nojs">
+
+<header class="top">
+  <div class="wrap">
+    <nav class="nav">
+      <a href="#tinh-nang"><span lang="vi">Tính năng</span><span lang="en">Features</span></a>
+      <a href="#cai-dat"><span lang="vi">Cài đặt</span><span lang="en">Install</span></a>
+      <a href="#hoi-dap"><span lang="vi">Hỏi đáp</span><span lang="en">FAQ</span></a>
+      <a href="https://github.com/lethuyqn288/iOSManager-releases">GitHub</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Ngôn ngữ / Language">
+      <button type="button" data-set-lang="vi" class="on">VI</button>
+      <button type="button" data-set-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ===== Mở đầu ===== -->
+<div class="stage" id="stage">
+  <div class="wrap">
+    <div class="scene">
+      <div>
+      <div class="stack txt">
+        <div class="s on"><h1>iOSManager</h1><p class="sub"><span lang="vi">Quản lý iPhone, iPad trên Windows</span><span lang="en">Manage iPhone and iPad on Windows</span></p><p class="pitch"><span lang="vi">Xem tình trạng máy, kiểm tra linh kiện, sao lưu, chép ảnh nhạc, cài app và flash firmware, tất cả trong một ứng dụng.</span><span lang="en">Check device health and parts, back up, move photos and music, install apps and flash firmware, all in one app.</span></p></div>
+        <div class="s"><h2><span lang="vi">App Store &amp; Cài ứng dụng</span><span lang="en">App Store &amp; Installer</span></h2><p class="sub"><span lang="vi">Tìm, tải và cài app</span><span lang="en">Find, download and install apps</span></p><p class="pitch"><span lang="vi">Tìm app trên App Store, tải và cài vào máy, hoặc cài IPA từ máy tính. Xem, gỡ app đã cài.</span><span lang="en">Search the App Store, download and install apps, or install an IPA from your PC. See and remove installed apps.</span></p></div>
+        <div class="s"><h2><span lang="vi">Ảnh &amp; Video</span><span lang="en">Photo &amp; Video</span></h2><p class="sub"><span lang="vi">Xem và chép ảnh, video</span><span lang="en">Browse and copy media</span></p><p class="pitch"><span lang="vi">Chép ảnh và video giữa iPhone và máy tính, đổi HEIC sang JPG, chia thư mục theo tháng chụp.</span><span lang="en">Copy photos and videos between iPhone and PC, convert HEIC to JPG and sort into folders by month.</span></p></div>
+        <div class="s"><h2><span lang="vi">Nhạc</span><span lang="en">Music</span></h2><p class="sub"><span lang="vi">Nhạc trong app Nhạc của iPhone</span><span lang="en">Songs in the iPhone Music app</span></p><p class="pitch"><span lang="vi">Thêm, xoá nhạc trong app Nhạc của iPhone ngay từ máy tính.</span><span lang="en">Add and remove songs in the iPhone Music app from your PC.</span></p></div>
+        <div class="s"><h2><span lang="vi">Hệ thống tệp</span><span lang="en">File System</span></h2><p class="sub"><span lang="vi">Duyệt file trên máy</span><span lang="en">Browse files on the device</span></p><p class="pitch"><span lang="vi">Mở các thư mục trên iPhone, iPad, chép file qua lại với máy tính.</span><span lang="en">Open folders on your iPhone or iPad and copy files to and from the PC.</span></p></div>
+        <div class="s"><h2><span lang="vi">Chi tiết</span><span lang="en">Details</span></h2><p class="sub"><span lang="vi">Mọi thông số của máy</span><span lang="en">Every detail of the device</span></p><p class="pitch"><span lang="vi">Độ chai pin, số lần sạc, màu máy, chip, vùng máy, baseband. Bấm một dòng để chép.</span><span lang="en">Battery wear, charge cycles, color, chip, region and baseband. Click a row to copy it.</span></p></div>
+        <div class="s"><h2>Flash firmware</h2><p class="sub"><span lang="vi">Nhiều máy cùng lúc</span><span lang="en">Several devices at once</span></p><p class="pitch"><span lang="vi">Restore hoặc cập nhật giữ dữ liệu, đưa máy vào Recovery / DFU, mỗi máy một thẻ tiến độ riêng.</span><span lang="en">Restore or update while keeping data, enter Recovery / DFU, with a progress card for each device.</span></p></div>
+        <div class="s"><h2><span lang="vi">Tải firmware</span><span lang="en">Download Firmware</span></h2><p class="sub"><span lang="vi">Bản chính thức, RC và beta</span><span lang="en">Official, RC and beta builds</span></p><p class="pitch"><span lang="vi">Tải bằng nhiều kết nối, rớt mạng thì tải tiếp từ chỗ dừng, tải xong tự so SHA1 rồi flash luôn.</span><span lang="en">Downloads over several connections, resumes where it stopped, checks SHA1, then flashes right away.</span></p></div>
+        <div class="s"><h2><span lang="vi">Kiểm tra máy</span><span lang="en">Device Check</span></h2><p class="sub"><span lang="vi">Biết linh kiện nào đã thay</span><span lang="en">See which parts were replaced</span></p><p class="pitch"><span lang="vi">So bo mạch, pin, màn hình, camera, Face ID và Touch ID với thông tin xuất xưởng. Có đo sạc và chẩn đoán chuyên sâu.</span><span lang="en">Compares motherboard, battery, display, cameras, Face ID and Touch ID with factory records. Also has a charging test and deep diagnosis.</span></p></div>
+        <div class="s"><h2><span lang="vi">Kiểm tra Face ID</span><span lang="en">Face ID Test</span></h2><p class="sub"><span lang="vi">Cả Touch ID, kết quả rõ ràng</span><span lang="en">Touch ID too, with a clear result</span></p><p class="pitch"><span lang="vi">Thử Face ID và Touch ID ngay trên máy. Hỏng thì chỉ chỗ nên xem trước, tiện khi mua bán hoặc sửa máy.</span><span lang="en">Tests Face ID and Touch ID on the device itself. If it fails, it tells you what to check first.</span></p></div>
+        <div class="s"><h2><span lang="vi">Lỗi Crash / Panic</span><span lang="en">Crash / Panic log</span></h2><p class="sub"><span lang="vi">Chỉ linh kiện nghi hỏng trên hình máy</span><span lang="en">Points to the suspect part on the device</span></p><p class="pitch"><span lang="vi">Đọc log panic, chỉ vị trí linh kiện nghi hỏng và cách kiểm tra từng bước. Mở được cả file log của máy không lên nguồn.</span><span lang="en">Reads panic logs, shows where the suspect part sits and how to check it step by step. Also opens log files from devices that no longer boot.</span></p></div>
+        <div class="s"><h2><span lang="vi">Hộp công cụ</span><span lang="en">Toolbox</span></h2><p class="sub"><span lang="vi">Các công cụ nhỏ hay dùng</span><span lang="en">Handy small tools</span></p><p class="pitch"><span lang="vi">Sao lưu, danh bạ, vị trí ảo, profile, driver Apple, dọn rác và nhiều việc khác.</span><span lang="en">Backup, contacts, virtual location, profiles, Apple drivers, cleanup and more.</span></p></div>
+        <div class="s"><h2><span lang="vi">Nhạc chuông</span><span lang="en">Ringtone</span></h2><p class="sub"><span lang="vi">Cắt đúng đoạn bạn thích</span><span lang="en">Cut the part you like</span></p><p class="pitch"><span lang="vi">Tạo nhạc chuông từ file nhạc của bạn.</span><span lang="en">Make ringtones from your own music files.</span></p></div>
+        <div class="s"><h2><span lang="vi">Thư viện nhạc</span><span lang="en">Music Library</span></h2><p class="sub"><span lang="vi">Nghe nhạc trên máy tính</span><span lang="en">Play music on your PC</span></p><p class="pitch"><span lang="vi">Thư viện nhạc trên máy tính với trình phát nối bài liền mạch.</span><span lang="en">A music library on your PC with a gapless player.</span></p></div>
+        <div class="s"><h2><span lang="vi">Chuyển ảnh &amp; Video bằng Wi-Fi</span><span lang="en">Photos &amp; Videos over Wi-Fi</span></h2><p class="sub"><span lang="vi">Không cần cáp</span><span lang="en">No cable needed</span></p><p class="pitch"><span lang="vi">Chép ảnh và video giữa iPhone và máy tính qua Wi-Fi.</span><span lang="en">Copy photos and videos between iPhone and PC over Wi-Fi.</span></p></div>
+        <div class="s"><h2><span lang="vi">Chuyển dữ liệu</span><span lang="en">Phone Transfer</span></h2><p class="sub"><span lang="vi">Từ iPhone cũ sang iPhone mới</span><span lang="en">From old iPhone to new</span></p><p class="pitch"><span lang="vi">Chuyển toàn bộ dữ liệu từ iPhone cũ sang iPhone mới ngay trên máy tính.</span><span lang="en">Move all data from an old iPhone to a new one, right from your PC.</span></p></div>
+        <div class="s"><h2><span lang="vi">Ổ đĩa ảo USB</span><span lang="en">USB Virtual Drive</span></h2><p class="sub"><span lang="vi">Dùng iPhone như ổ USB</span><span lang="en">Use your iPhone as a USB drive</span></p><p class="pitch"><span lang="vi">Để tài liệu trong iPhone và mang theo như một ổ USB.</span><span lang="en">Keep documents on your iPhone and carry them like a USB drive.</span></p></div>
+      </div>
+      <div class="cta">
+        <a class="btn btn-main js-dl" href="https://github.com/lethuyqn288/iOSManager-releases/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
+          <span><span lang="vi">Tải về bản mới nhất</span><span lang="en">Download latest version</span>
+          <small class="js-dl-sub"><span lang="vi">Windows 10 / 11 · 64-bit</span><span lang="en">Windows 10 / 11 · 64-bit</span></small></span>
+        </a>
+      </div>
+      <div class="meta js-meta" hidden></div>
+      </div>
+      <!-- Cửa sổ app vẽ bằng HTML: bấm tab nào thì chuyển cảnh tab đó -->
+      <div class="app">
+        <div class="ttl"><img src="logo.png" alt="" width="20" height="20"><b>iOSManager</b></div>
+        <nav class="tt">
+          <button type="button" data-s="0" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span><span lang="vi">Thông tin</span><span lang="en">Information</span></span><i></i></button>
+          <button type="button" data-s="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span><span lang="vi">App Store &amp; Cài ứng dụng</span><span lang="en">App Store &amp; Installer</span></span><i></i></button>
+          <button type="button" data-s="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z"/><path d="M4 18l6-6 4 4 3-3 4 4"/></svg><span><span lang="vi">Ảnh &amp; Video</span><span lang="en">Photo &amp; Video</span></span><i></i></button>
+          <button type="button" data-s="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span><span lang="vi">Nhạc</span><span lang="en">Music</span></span><i></i></button>
+          <button type="button" data-s="4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7l2 3h9v11H3z"/></svg><span><span lang="vi">Hệ thống tệp</span><span lang="en">File System</span></span><i></i></button>
+          <button type="button" data-s="5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg><span><span lang="vi">Chi tiết</span><span lang="en">Details</span></span><i></i></button>
+        </nav>
+        <nav class="sd">
+          <button type="button" data-s="6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Flash firmware</span><i></i></button>
+          <button type="button" data-s="7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span><span lang="vi">Tải firmware</span><span lang="en">Download Firmware</span></span><i></i></button>
+          <hr>
+          <button type="button" data-s="8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17H6zM9 2h6v4H9zM9 13l2 2 4-4"/></svg><span><span lang="vi">Kiểm tra máy</span><span lang="en">Device Check</span></span><i></i></button>
+          <button type="button" data-s="9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M9 9v1M15 9v1M9 15c2 1.5 4 1.5 6 0"/></svg><span><span lang="vi">Kiểm tra Face ID</span><span lang="en">Face ID Test</span></span><i></i></button>
+          <button type="button" data-s="10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span><span lang="vi">Lỗi Crash / Panic</span><span lang="en">Crash / Panic log</span></span><i></i></button>
+          <hr>
+          <button type="button" data-s="11"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/></svg><span><span lang="vi">Hộp công cụ</span><span lang="en">Toolbox</span></span><i></i></button>
+          <button type="button" data-s="12"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/></svg><span><span lang="vi">Nhạc chuông</span><span lang="en">Ringtone</span></span><i></i></button>
+          <button type="button" data-s="13"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span><span lang="vi">Thư viện nhạc</span><span lang="en">Music Library</span></span><i></i></button>
+          <button type="button" data-s="14"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9c6-5 14-5 20 0M5 13c4-3.500 10-3.500 14 0M8.500 16.500c2-1.700 5-1.700 7 0M12 20h.01"/></svg><span><span lang="vi">Chuyển ảnh &amp; Video bằng Wi-Fi</span><span lang="en">Photos &amp; Videos over Wi-Fi</span></span><i></i></button>
+          <button type="button" data-s="15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span><span lang="vi">Chuyển dữ liệu</span><span lang="en">Phone Transfer</span></span><i></i></button>
+          <button type="button" data-s="16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V3M9 6l3-3 3 3M12 16l-5-3v-3M12 13l5-3V7"/></svg><span><span lang="vi">Ổ đĩa ảo USB</span><span lang="en">USB Virtual Drive</span></span><i></i></button>
+        </nav>
+        <div class="stack panes">
+          <div class="s p on"><img class="kn" lang="vi" src="anh/ket_noi.png" width="760" height="680" alt="Kết nối thiết bị"><img class="kn" lang="en" src="anh/ket_noi_en.png" width="760" height="680" alt="Connect a device" loading="lazy"></div>
+          <div class="s p"><div class="tl c4"><div class="t" style="--i:0"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#9eec7c)"></b><span><span lang="vi">Mạng xã hội</span><span lang="en">Social</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:1"><b class="th" style="background:linear-gradient(140deg,#17803c,#55bf5b)"></b><span><span lang="vi">Bản đồ</span><span lang="en">Maps</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:2"><b class="th" style="background:linear-gradient(140deg,#80d96d,#e4fbd8)"></b><span><span lang="vi">Chỉnh ảnh</span><span lang="en">Photo editor</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:3"><b class="th" style="background:linear-gradient(140deg,#0d5c55,#4fd0a5)"></b><span><span lang="vi">Xem phim</span><span lang="en">Movies</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:4"><b class="th" style="background:linear-gradient(140deg,#55bf5b,#c4f3ae)"></b><span><span lang="vi">Ghi chú</span><span lang="en">Notes</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:5"><b class="th" style="background:linear-gradient(140deg,#12692f,#80d96d)"></b><span><span lang="vi">Nghe nhạc</span><span lang="en">Music</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:6"><b class="th" style="background:linear-gradient(140deg,#3fb39a,#b7f0dc)"></b><span><span lang="vi">Mua sắm</span><span lang="en">Shopping</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div><div class="t" style="--i:7"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#c4f3ae)"></b><span><span lang="vi">Trò chơi</span><span lang="en">Games</span></span><u><span lang="vi">Cài</span><span lang="en">Install</span></u></div></div></div>
+          <div class="s p"><div class="tl c5"><div class="t" style="--i:0"><b class="th" style="background:linear-gradient(140deg,#17803c,#55bf5b)"></b></div><div class="t" style="--i:1"><b class="th" style="background:linear-gradient(140deg,#55bf5b,#c4f3ae)"></b></div><div class="t" style="--i:2"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#c4f3ae)"></b></div><div class="t" style="--i:3"><b class="th" style="background:linear-gradient(140deg,#80d96d,#e4fbd8)"></b></div><div class="t" style="--i:4"><b class="th" style="background:linear-gradient(140deg,#12692f,#80d96d)"></b></div><div class="t" style="--i:5"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#9eec7c)"></b></div><div class="t" style="--i:6"><b class="th" style="background:linear-gradient(140deg,#0d5c55,#4fd0a5)"></b></div><div class="t" style="--i:7"><b class="th" style="background:linear-gradient(140deg,#3fb39a,#b7f0dc)"></b></div><div class="t" style="--i:8"><b class="th" style="background:linear-gradient(140deg,#17803c,#55bf5b)"></b></div><div class="t" style="--i:9"><b class="th" style="background:linear-gradient(140deg,#55bf5b,#c4f3ae)"></b></div><div class="t" style="--i:10"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#c4f3ae)"></b></div><div class="t" style="--i:11"><b class="th" style="background:linear-gradient(140deg,#80d96d,#e4fbd8)"></b></div><div class="t" style="--i:12"><b class="th" style="background:linear-gradient(140deg,#12692f,#80d96d)"></b></div><div class="t" style="--i:13"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#9eec7c)"></b></div><div class="t" style="--i:14"><b class="th" style="background:linear-gradient(140deg,#0d5c55,#4fd0a5)"></b></div></div></div>
+          <div class="s p"><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Bài hát 1</span><span lang="en">Song 1</span></span><u>3:42</u></div><div class="row" style="--i:1"><span><span lang="vi">Bài hát 2</span><span lang="en">Song 2</span></span><u>4:15</u></div><div class="row" style="--i:2"><span><span lang="vi">Bài hát 3</span><span lang="en">Song 3</span></span><u>2:58</u></div><div class="row" style="--i:3"><span><span lang="vi">Bài hát 4</span><span lang="en">Song 4</span></span><u>5:06</u></div><div class="row" style="--i:4"><span><span lang="vi">Bài hát 5</span><span lang="en">Song 5</span></span><u>3:27</u></div></div></div>
+          <div class="s p"><div class="rs"><div class="row" style="--i:0"><span>DCIM</span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div><div class="row" style="--i:1"><span>Downloads</span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div><div class="row" style="--i:2"><span>Books</span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div><div class="row" style="--i:3"><span>Recordings</span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div><div class="row" style="--i:4"><span>PhotoData</span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div></div></div>
+          <div class="s p"><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Kích hoạt</span><span lang="en">Activation</span></span><u><span lang="vi">Đã kích hoạt</span><span lang="en">Activated</span></u></div><div class="row" style="--i:1"><span><span lang="vi">Dung lượng pin còn lại</span><span lang="en">Battery health</span></span><u>92%</u></div><div class="row" style="--i:2"><span><span lang="vi">Số lần sạc</span><span lang="en">Cycle count</span></span><u>310</u></div><div class="row" style="--i:3"><span><span lang="vi">Màu máy</span><span lang="en">Device color</span></span><u><span lang="vi">Đen</span><span lang="en">Black</span></u></div><div class="row" style="--i:4"><span>MDM</span><u><span lang="vi">Không</span><span lang="en">No</span></u></div></div></div>
+          <div class="s p"><div class="fl"><div class="row" style="--i:0"><div><span><span lang="vi">Máy 1</span><span lang="en">Device 1</span></span><u><span lang="vi">Hoàn tất</span><span lang="en">Done</span></u></div><span class="bar"><i style="--p:100%"></i></span></div><div class="row" style="--i:1"><div><span><span lang="vi">Máy 2</span><span lang="en">Device 2</span></span><u><span lang="vi">Đang ghi hệ thống</span><span lang="en">Writing system</span></u></div><span class="bar"><i style="--p:68%"></i></span></div><div class="row" style="--i:2"><div><span><span lang="vi">Máy 3</span><span lang="en">Device 3</span></span><u><span lang="vi">Đang gửi firmware</span><span lang="en">Sending firmware</span></u></div><span class="bar"><i style="--p:32%"></i></span></div></div></div>
+          <div class="s p"><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Bản chính thức mới nhất</span><span lang="en">Latest official build</span></span><u><span lang="vi">Còn ký</span><span lang="en">Signed</span></u></div><div class="row" style="--i:1"><span><span lang="vi">Bản RC</span><span lang="en">RC build</span></span><u><span lang="vi">Còn ký</span><span lang="en">Signed</span></u></div><div class="row" style="--i:2"><span><span lang="vi">Bản beta</span><span lang="en">Beta build</span></span><u><span lang="vi">Còn ký</span><span lang="en">Signed</span></u></div><div class="row w" style="--i:3"><span><span lang="vi">Bản chính thức cũ</span><span lang="en">Older official build</span></span><u><span lang="vi">Hết ký</span><span lang="en">Not signed</span></u></div></div></div>
+          <div class="s p"><div class="chk"><div class="ph"><span><em></em></span></div><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Bo mạch</span><span lang="en">Motherboard</span></span><u><span lang="vi">Theo máy</span><span lang="en">Original</span></u></div><div class="row" style="--i:1"><span><span lang="vi">Pin</span><span lang="en">Battery</span></span><u><span lang="vi">Theo máy</span><span lang="en">Original</span></u></div><div class="row w" style="--i:2"><span><span lang="vi">Màn hình</span><span lang="en">Display</span></span><u><span lang="vi">Đã thay</span><span lang="en">Replaced</span></u></div><div class="row" style="--i:3"><span>Camera</span><u><span lang="vi">Theo máy</span><span lang="en">Original</span></u></div><div class="row" style="--i:4"><span>Face ID</span><u><span lang="vi">Theo máy</span><span lang="en">Original</span></u></div></div></div></div>
+          <div class="s p"><div class="chk"><div class="fc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M9 9v1M15 9v1M9 15c2 1.5 4 1.5 6 0"/></svg><em></em></div><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Quét khuôn mặt</span><span lang="en">Face scan</span></span><u><span lang="vi">Đã quét</span><span lang="en">Done</span></u></div><div class="row" style="--i:1"><span><span lang="vi">Mở khoá bằng khuôn mặt</span><span lang="en">Unlock with face</span></span><u><span lang="vi">Được</span><span lang="en">Yes</span></u></div><div class="row" style="--i:2"><span><span lang="vi">Kết quả</span><span lang="en">Result</span></span><u><span lang="vi">Hoạt động bình thường</span><span lang="en">Works normally</span></u></div></div></div></div>
+          <div class="s p"><div class="rs"><div class="row w" style="--i:0"><span><span lang="vi">Cáp sạc</span><span lang="en">Charging cable</span></span><u><span lang="vi">Nghi hỏng</span><span lang="en">Suspect</span></u></div><div class="row" style="--i:1"><span><span lang="vi">App bị thoát</span><span lang="en">App closed</span></span><u>Crash</u></div><div class="row" style="--i:2"><span><span lang="vi">Hết bộ nhớ</span><span lang="en">Out of memory</span></span><u><span lang="vi">Bộ nhớ</span><span lang="en">Memory</span></u></div><div class="row" style="--i:3"><span><span lang="vi">App không phản hồi</span><span lang="en">App not responding</span></span><u><span lang="vi">Treo</span><span lang="en">Hang</span></u></div></div></div>
+          <div class="s p"><div class="tl c3"><div class="t" style="--i:0"><span><span lang="vi">Sao lưu &amp; khôi phục</span><span lang="en">Backup &amp; restore</span></span></div><div class="t" style="--i:1"><span><span lang="vi">Danh bạ</span><span lang="en">Contacts</span></span></div><div class="t" style="--i:2"><span><span lang="vi">Bố cục Màn hình chính</span><span lang="en">Home Screen layout</span></span></div><div class="t" style="--i:3"><span><span lang="vi">Vị trí ảo</span><span lang="en">Virtual location</span></span></div><div class="t" style="--i:4"><span><span lang="vi">Nhật ký thời gian thực</span><span lang="en">Live log</span></span></div><div class="t" style="--i:5"><span>Profile &amp; MDM</span></div><div class="t" style="--i:6"><span><span lang="vi">Ngôn ngữ &amp; vùng</span><span lang="en">Language &amp; region</span></span></div><div class="t" style="--i:7"><span><span lang="vi">Driver &amp; dịch vụ Apple</span><span lang="en">Apple drivers &amp; services</span></span></div><div class="t" style="--i:8"><span><span lang="vi">Dọn rác hệ thống</span><span lang="en">System junk cleanup</span></span></div></div></div>
+          <div class="s p"><div class="mid"><div class="wvb"><div class="wv"><i class="" style="height:22%"></i><i class="" style="height:73%"></i><i class="" style="height:72%"></i><i class="" style="height:35%"></i><i class="" style="height:24%"></i><i class="" style="height:40%"></i><i class="" style="height:54%"></i><i class="" style="height:23%"></i><i class="" style="height:76%"></i><i class="" style="height:88%"></i><i class="" style="height:46%"></i><i class="in" style="height:41%"></i><i class="in" style="height:40%"></i><i class="in" style="height:27%"></i><i class="in" style="height:23%"></i><i class="in" style="height:63%"></i><i class="in" style="height:85%"></i><i class="in" style="height:49%"></i><i class="in" style="height:52%"></i><i class="in" style="height:72%"></i><i class="in" style="height:45%"></i><i class="in" style="height:22%"></i><i class="in" style="height:38%"></i><i class="in" style="height:63%"></i><i class="in" style="height:44%"></i><i class="in" style="height:55%"></i><i class="in" style="height:89%"></i><i class="in" style="height:65%"></i><i class="in" style="height:24%"></i><i class="in" style="height:37%"></i><i class="in" style="height:28%"></i><i class="" style="height:33%"></i><i class="" style="height:48%"></i><i class="" style="height:86%"></i><i class="" style="height:72%"></i><i class="" style="height:27%"></i><i class="" style="height:64%"></i><i class="" style="height:50%"></i><i class="" style="height:23%"></i><i class="" style="height:32%"></i><i class="" style="height:64%"></i><i class="" style="height:65%"></i><i class="" style="height:28%"></i><i class="" style="height:79%"></i></div></div><u class="pill"><span lang="vi">Tạo nhạc chuông</span><span lang="en">Make ringtone</span></u></div></div>
+          <div class="s p"><div class="tl c4"><div class="t" style="--i:0"><b class="th" style="background:linear-gradient(140deg,#80d96d,#e4fbd8)"></b><span>Album 1</span></div><div class="t" style="--i:1"><b class="th" style="background:linear-gradient(140deg,#0d5c55,#4fd0a5)"></b><span>Album 2</span></div><div class="t" style="--i:2"><b class="th" style="background:linear-gradient(140deg,#55bf5b,#c4f3ae)"></b><span>Album 3</span></div><div class="t" style="--i:3"><b class="th" style="background:linear-gradient(140deg,#12692f,#80d96d)"></b><span>Album 4</span></div><div class="t" style="--i:4"><b class="th" style="background:linear-gradient(140deg,#3fb39a,#b7f0dc)"></b><span>Album 5</span></div><div class="t" style="--i:5"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#c4f3ae)"></b><span>Album 6</span></div><div class="t" style="--i:6"><b class="th" style="background:linear-gradient(140deg,#2fa44b,#9eec7c)"></b><span>Album 7</span></div><div class="t" style="--i:7"><b class="th" style="background:linear-gradient(140deg,#17803c,#55bf5b)"></b><span>Album 8</span></div></div></div>
+          <div class="s p"><div class="mid two"><div class="ph"><span></span></div><div class="lk"><i></i><i></i><i></i><i></i></div><div class="lap"><b></b></div></div></div>
+          <div class="s p"><div class="mid two"><div class="ph"><span></span></div><div class="lk"><i></i><i></i><i></i><i></i></div><div class="ph"><span></span></div></div></div>
+          <div class="s p"><div class="rs"><div class="row" style="--i:0"><span><span lang="vi">Tài liệu</span><span lang="en">Documents</span></span><u><span lang="vi">Thư mục</span><span lang="en">Folder</span></u></div><div class="row" style="--i:1"><span><span lang="vi">Hợp đồng.docx</span><span lang="en">Contract.docx</span></span><u>48 KB</u></div><div class="row" style="--i:2"><span><span lang="vi">Bảng giá.xlsx</span><span lang="en">Prices.xlsx</span></span><u>22 KB</u></div><div class="row" style="--i:3"><span><span lang="vi">Hình mẫu.zip</span><span lang="en">Samples.zip</span></span><u>12 MB</u></div></div></div>
+        </div>
+        <div class="ft"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Tính năng ===== -->
+<section id="tinh-nang">
+  <div class="wrap">
+    <div class="head rv">
+      <h2><span lang="vi">Mọi việc với iPhone, iPad ở một chỗ</span><span lang="en">Everything for your iPhone and iPad in one place</span></h2>
+      <p><span lang="vi">Cắm cáp là app nhận máy và hiện đủ thông tin. Các công cụ dưới đây đều nằm sẵn trong app.</span><span lang="en">Plug in the cable and the app shows your device right away. Every tool below is built in.</span></p>
+    </div>
+    <div class="grid">
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20"/><path d="M11 18h2"/></svg></div>
+        <h3><span lang="vi">Thông tin máy</span><span lang="en">Device info</span></h3>
+        <p lang="vi">Phiên bản iOS, dung lượng, pin (độ chai, số lần sạc), kích hoạt, iCloud, MDM. Serial, IMEI, chip, vùng, baseband, bấm Sao chép là xong.</p>
+        <p lang="en">iOS version, storage, battery health and cycles, activation, iCloud and MDM status. Serial, IMEI, chip, region and baseband with one-click Copy.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h3><span lang="vi">Kiểm tra máy</span><span lang="en">Device Check</span></h3>
+        <p lang="vi">So bo mạch, pin, màn hình, camera, Face ID, Touch ID với thông tin xuất xưởng để biết linh kiện nào đã thay. Đo sạc để thử cáp và củ sạc. Chẩn đoán chuyên sâu cho biết % pin đúng như trong Cài đặt, lịch sử pin và bộ nhớ.</p>
+        <p lang="en">Compares motherboard, battery, display, cameras, Face ID and Touch ID with factory records to spot replaced parts. The charging test checks cables and chargers. Deep diagnosis shows the same battery health as Settings, battery history and storage wear.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M9 9v1M15 9v1M12 9v4h-1M9 16c2 1.5 4 1.5 6 0"/></svg></div>
+        <h3><span lang="vi">Face ID &amp; Touch ID</span><span lang="en">Face ID &amp; Touch ID</span></h3>
+        <p lang="vi">Trang riêng để thử Face ID, Touch ID ngay trên máy, kể cả máy vừa restore chưa cài. Hỏng thì chỉ chỗ nên xem trước theo đúng đời máy.</p>
+        <p lang="en">A dedicated page to test Face ID and Touch ID on the device, even right after a restore. If it fails, it tells you what to check first for that model.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+        <h3><span lang="vi">Crash / Panic log</span><span lang="en">Crash / Panic logs</span></h3>
+        <p lang="vi">Đọc log crash và panic, chỉ linh kiện nghi hỏng ngay trên hình máy, kèm cách kiểm tra từng bước. Mở được cả file log của máy không lên nguồn.</p>
+        <p lang="en">Reads crash and panic logs, marks the suspect part on a picture of the device and lists the checks step by step. Also opens log files from devices that no longer boot.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v4h16v-4"/></svg></div>
+        <h3><span lang="vi">Tải firmware</span><span lang="en">Download Firmware</span></h3>
+        <p lang="vi">Bản chính thức, RC và beta, lọc bản còn ký. Tải bằng nhiều kết nối, rớt mạng thì tải tiếp từ chỗ dừng, tự so SHA1 sau khi tải.</p>
+        <p lang="en">Official, RC and beta builds, with a signed-only filter. Downloads over several connections, resumes where it stopped and checks SHA1 afterwards.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+        <h3><span lang="vi">Flash firmware</span><span lang="en">Firmware flashing</span></h3>
+        <p lang="vi">Restore hoặc cập nhật giữ dữ liệu, đưa máy vào Recovery / DFU. Flash nhiều máy cùng lúc, mỗi máy một thẻ tiến độ riêng.</p>
+        <p lang="en">Restore, or update while keeping data, and enter Recovery / DFU. Flash several devices at once, each with its own progress card.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5"/><path d="M5 9v11h14V9M10 13h4"/></svg></div>
+        <h3><span lang="vi">Sao lưu &amp; khôi phục</span><span lang="en">Backup &amp; restore</span></h3>
+        <p lang="vi">Sao lưu toàn bộ máy về máy tính, xem danh bạ, tin nhắn, ảnh, ghi chú trong bản sao lưu và khôi phục khi cần.</p>
+        <p lang="en">Back up the whole device to your PC, browse contacts, messages, photos and notes inside a backup, and restore it when needed.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></div>
+        <h3><span lang="vi">Chuyển dữ liệu</span><span lang="en">Phone Transfer</span></h3>
+        <p lang="vi">Chuyển toàn bộ dữ liệu từ iPhone cũ sang iPhone mới ngay trên máy tính.</p>
+        <p lang="en">Move all data from an old iPhone to a new one, right from your PC.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg></div>
+        <h3><span lang="vi">Ảnh &amp; video</span><span lang="en">Photos &amp; videos</span></h3>
+        <p lang="vi">Xem, chép ảnh và video giữa iPhone và máy tính, cả qua cáp lẫn qua Wi-Fi. Đổi HEIC sang JPG, giữ ngày chụp và nơi chụp, chia thư mục theo tháng.</p>
+        <p lang="en">Browse and copy photos and videos between iPhone and PC, by cable or over Wi-Fi. Converts HEIC to JPG with date and location kept, and sorts into folders by month.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+        <h3><span lang="vi">Nhạc</span><span lang="en">Music</span></h3>
+        <p lang="vi">Thêm, xoá nhạc trong app Nhạc của iPhone. Thư viện nhạc trên máy tính với trình phát nối bài liền mạch. Tạo nhạc chuông từ file của bạn.</p>
+        <p lang="en">Add and remove songs in the iPhone Music app. A music library on your PC with a gapless player. Make ringtones from your own files.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+        <h3><span lang="vi">App Store &amp; cài app</span><span lang="en">App Store &amp; Installer</span></h3>
+        <p lang="vi">Tìm app trên App Store, tải và cài vào máy, hoặc cài IPA từ máy tính. Xem, gỡ app đã cài.</p>
+        <p lang="en">Search the App Store, download and install apps, or install an IPA from your PC. See and remove installed apps.</p>
+      </article>
+
+      <article class="feat rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h7l2 2h9v12H3z"/></svg></div>
+        <h3><span lang="vi">File &amp; ổ đĩa ảo USB</span><span lang="en">Files &amp; USB virtual drive</span></h3>
+        <p lang="vi">Duyệt file trên máy và dùng iPhone như một ổ USB để mang theo tài liệu.</p>
+        <p lang="en">Browse files on the device and use your iPhone as a USB drive to carry documents.</p>
+      </article>
+
+    </div>
+
+    <div class="tools rv">
+      <h3><span lang="vi">Hộp công cụ</span><span lang="en">Toolbox</span></h3>
+      <div class="chips" lang="vi">
+        <span class="chip">Bỏ qua thiết lập sau khi flash</span>
+        <span class="chip">Danh bạ trên iPhone</span>
+        <span class="chip">Bố cục Màn hình chính</span>
+        <span class="chip">Vị trí ảo</span>
+        <span class="chip">Nhật ký thời gian thực</span>
+        <span class="chip">Profile &amp; MDM</span>
+        <span class="chip">Ngôn ngữ &amp; vùng</span>
+        <span class="chip">Trợ năng trên máy</span>
+        <span class="chip">Chuyển đổi video, âm thanh, ảnh HEIC</span>
+        <span class="chip">Driver &amp; dịch vụ Apple</span>
+        <span class="chip">Dọn rác hệ thống</span>
+        <span class="chip">Chặn cập nhật iOS</span>
+        <span class="chip">Chặn iTunes tự mở</span>
+      </div>
+      <div class="chips" lang="en">
+        <span class="chip">Skip setup after flashing</span>
+        <span class="chip">iPhone contacts</span>
+        <span class="chip">Home Screen layout</span>
+        <span class="chip">Virtual location</span>
+        <span class="chip">Live system log</span>
+        <span class="chip">Profiles &amp; MDM</span>
+        <span class="chip">Language &amp; region</span>
+        <span class="chip">Accessibility</span>
+        <span class="chip">Convert video, audio, HEIC photos</span>
+        <span class="chip">Apple drivers &amp; services</span>
+        <span class="chip">System cleanup</span>
+        <span class="chip">Block iOS updates</span>
+        <span class="chip">Stop iTunes auto-launch</span>
+      </div>
+      <p class="langs-line"><span lang="vi">Giao diện 5 ngôn ngữ:</span><span lang="en">5 interface languages:</span> Tiếng Việt, English, 日本語, 中文, ไทย</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Cài đặt ===== -->
+<section id="cai-dat" class="alt">
+  <div class="wrap">
+    <div class="head rv">
+      <h2><span lang="vi">Cài đặt trong vài bước</span><span lang="en">Install in a few steps</span></h2>
+      <p><span lang="vi">Bộ cài là một file zip trên GitHub Releases.</span><span lang="en">The installer is a zip file on GitHub Releases.</span></p>
+    </div>
+    <div class="steps">
+      <div class="rv">
+        <ol>
+          <li><b lang="vi">Tải bộ cài</b><b lang="en">Download</b>
+            <span lang="vi">Bấm “Tải về bản mới nhất” ở đầu trang để lấy file <code class="js-zip">iOSManager-Setup-x.y.z.zip</code>.</span>
+            <span lang="en">Click “Download latest version” at the top to get <code class="js-zip">iOSManager-Setup-x.y.z.zip</code>.</span></li>
+          <li><b lang="vi">Giải nén</b><b lang="en">Extract</b>
+            <span lang="vi">Chuột phải vào file zip, chọn Extract All. Giữ file <code>.exe</code> và <code>.dat</code> trong cùng một thư mục.</span>
+            <span lang="en">Right-click the zip and choose Extract All. Keep the <code>.exe</code> and <code>.dat</code> files in the same folder.</span></li>
+          <li><b lang="vi">Chạy bộ cài</b><b lang="en">Run the installer</b>
+            <span lang="vi">Mở <code>iOSManager-Setup</code>. Nếu Windows hiện màn hình xanh “Windows protected your PC”, bấm More info rồi Run anyway.</span>
+            <span lang="en">Open <code>iOSManager-Setup</code>. If Windows shows the blue “Windows protected your PC” screen, click More info, then Run anyway.</span></li>
+          <li><b lang="vi">Cắm iPhone</b><b lang="en">Plug in your iPhone</b>
+            <span lang="vi">Mở iOSManager, bấm Yes khi Windows hỏi quyền. Cắm cáp, mở khoá iPhone và bấm “Tin cậy”. Lần đầu app có thể hỏi cài driver Apple, bấm đồng ý là xong.</span>
+            <span lang="en">Open iOSManager and click Yes when Windows asks for permission. Connect the cable, unlock the iPhone and tap “Trust”. On first run the app may offer to install Apple's driver; accept it.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Hỏi đáp ===== -->
+<section id="hoi-dap">
+  <div class="wrap">
+    <div class="head rv">
+      <h2><span lang="vi">Hỏi đáp</span><span lang="en">FAQ</span></h2>
+    </div>
+    <div class="faq rv">
+      <details>
+        <summary><span lang="vi">Có cần cài iTunes không?</span><span lang="en">Do I need iTunes?</span></summary>
+        <div class="a">
+          <p lang="vi">Không. Lần đầu mở app, nếu máy tính chưa có Apple Mobile Device Support (bộ driver để Windows nhận iPhone), app sẽ hỏi rồi tự tải bộ cài chính thức từ Apple, kiểm chữ ký và chỉ cài phần driver, không cài iTunes.</p>
+          <p lang="en">No. On first run, if your PC is missing Apple Mobile Device Support (the driver Windows needs to see an iPhone), the app asks, downloads Apple's official installer, checks its signature and installs only the driver part, not iTunes.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Cắm cáp mà app không thấy máy?</span><span lang="en">The app doesn't see my device?</span></summary>
+        <div class="a">
+          <p lang="vi">Mở khoá iPhone và bấm “Tin cậy” khi máy hỏi. Dùng cáp tốt, cắm thẳng vào máy tính thay vì qua hub. Nếu Windows chỉ nhận iPhone như một thiết bị chụp ảnh, app tự sửa driver; nếu vẫn chưa được, vào Hộp công cụ, mục Driver &amp; dịch vụ Apple.</p>
+          <p lang="en">Unlock the iPhone and tap “Trust” when asked. Use a good cable plugged straight into the PC rather than a hub. If Windows only sees the iPhone as a camera, the app repairs the driver by itself; if that doesn't help, open Toolbox, then Apple drivers &amp; services.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Vì sao mở app thì Windows hỏi quyền Admin?</span><span lang="en">Why does Windows ask for admin rights when I open the app?</span></summary>
+        <div class="a">
+          <p lang="vi">App cần quyền này để cài, sửa driver của Apple và bật dịch vụ nhận iPhone trên Windows. Bấm Yes là app mở.</p>
+          <p lang="en">The app needs them to install or repair Apple's driver and to start the Windows service that detects an iPhone. Click Yes and the app opens.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Bỏ qua thiết lập dùng được cho máy nào?</span><span lang="en">Which devices can skip setup?</span></summary>
+        <div class="a">
+          <p lang="vi">Dùng cho máy của bạn sau khi flash hoặc xoá sạch. App từ chối máy của công ty, trường học (có quản lý từ xa MDM) và máy còn dính Khoá kích hoạt iCloud.</p>
+          <p lang="en">It is for your own device after flashing or erasing. The app refuses devices managed by a company or school (MDM) and devices still under iCloud Activation Lock.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Làm sao cập nhật lên bản mới?</span><span lang="en">How do I update?</span></summary>
+        <div class="a">
+          <p lang="vi">App tự kiểm tra và báo khi có bản mới, bạn chỉ cần bấm cập nhật trong hộp thông báo. Bạn cũng có thể tải lại bộ cài ở trang này và cài đè lên bản cũ.</p>
+          <p lang="en">The app checks for updates and tells you when a new version is out; just click update in that dialog. You can also download the installer here again and install over the old version.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Vì sao Windows hoặc trình duyệt cảnh báo file tải về?</span><span lang="en">Why does Windows or my browser warn about the file?</span></summary>
+        <div class="a">
+          <p lang="vi">Bộ cài chưa có chữ ký số nên SmartScreen chưa “quen” file này. Bấm More info rồi Run anyway. Nếu muốn chắc chắn, bạn so mã SHA-256 ghi ở trang phát hành trên GitHub.</p>
+          <p lang="en">The installer isn't code-signed yet, so SmartScreen doesn't recognize it. Click More info, then Run anyway. To be sure, compare the SHA-256 listed on the GitHub release page.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Chạy được trên Windows nào?</span><span lang="en">Which Windows versions are supported?</span></summary>
+        <div class="a">
+          <p lang="vi">Windows 10 và Windows 11 bản 64-bit.</p>
+          <p lang="en">64-bit Windows 10 and Windows 11.</p>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="vi">Gặp lỗi thì báo ở đâu?</span><span lang="en">Where do I report a bug?</span></summary>
+        <div class="a">
+          <p lang="vi">Mở <a href="https://github.com/lethuyqn288/iOSManager-releases/issues">mục Issues trên GitHub</a> và gửi kèm ảnh chụp màn hình. Mục này ai cũng xem được nên nhớ che serial, IMEI. Hộp báo lỗi có nút <b>Lưu nhật ký</b> (có khi nằm trong mục Chi tiết): bấm lưu ra file rồi gửi tới email ghi ở cửa sổ Thông tin trong app.</p>
+          <p lang="en">Open an issue on <a href="https://github.com/lethuyqn288/iOSManager-releases/issues">GitHub Issues</a> and attach a screenshot. Issues are public, so cover the serial number and IMEI. If the error box has a <b>Save log</b> button (sometimes under Details), save the file and send it to the email shown in the app under Info.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><span lang="vi">Nhà phát triển</span><span lang="en">Developer</span> <b>Lê Thủy</b></span>
+    <a href="https://github.com/lethuyqn288/iOSManager-releases">GitHub</a>
+    <a href="https://github.com/lethuyqn288/iOSManager-releases/issues"><span lang="vi">Báo lỗi</span><span lang="en">Report a bug</span></a>
+    <span class="sp" lang="vi">© 2026 iOSManager. iPhone, iPad, iTunes là nhãn hiệu của Apple Inc. iOSManager không liên kết với Apple.</span>
+    <span class="sp" lang="en">© 2026 iOSManager. iPhone, iPad and iTunes are trademarks of Apple Inc. iOSManager is not affiliated with Apple.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var REPO = "lethuyqn288/iOSManager-releases";
+  var root = document.documentElement;
+  document.body.classList.remove("nojs");
+
+  /* ---------- Ngôn ngữ ---------- */
+  var TITLES = {
+    vi: "iOSManager – Quản lý iPhone, iPad trên Windows",
+    en: "iOSManager – Manage iPhone and iPad on Windows"
+  };
+  function setLang(l) {
+    if (l !== "vi" && l !== "en") l = "vi";
+    root.setAttribute("data-lang", l);
+    root.setAttribute("lang", l);
+    document.title = TITLES[l];
+    var bs = document.querySelectorAll("[data-set-lang]");
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-set-lang") === l);
+    try { localStorage.setItem("iosm-lang", l); } catch (e) {}
+    renderMeta();
+  }
+  var start = "vi";
+  try {
+    var q = new URLSearchParams(location.search).get("lang");
+    var saved = localStorage.getItem("iosm-lang");
+    start = q || saved || "vi";
+  } catch (e) {}
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-set-lang]");
+    if (b) setLang(b.getAttribute("data-set-lang"));
+  });
+
+  /* ---------- Bản mới nhất (GitHub API, lỗi thì giữ nguyên link /releases/latest) ---------- */
+  var rel = null;
+  function fmtSize(b, l) {
+    var s = (b / 1048576).toFixed(1);
+    return (l === "vi" ? s.replace(".", ",") : s) + " MB";
+  }
+  function fmtDate(iso, l) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    try {
+      return d.toLocaleDateString(l === "vi" ? "vi-VN" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+    } catch (e) { return iso.slice(0, 10); }
+  }
+  function esc(t) {
+    return String(t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function renderMeta() {
+    if (!rel) return;
+    var l = root.getAttribute("data-lang");
+    var parts = [(l === "vi" ? "Phiên bản mới nhất " : "Latest version ") + "<b>" + esc(rel.version) + "</b>"];
+    if (rel.date) parts.push((l === "vi" ? "phát hành ngày " : "released ") + fmtDate(rel.date, l));
+    var m = document.querySelector(".js-meta");
+    m.innerHTML = parts.join(" · "); m.hidden = false;
+    var ver = (l === "vi" ? "Bản " : "Version ") + rel.version;
+    var sub = document.querySelector(".js-dl-sub");
+    if (sub) sub.textContent = ver + (rel.size ? " · " + fmtSize(rel.size, l) : "");
+  }
+  function apply(r) {
+    rel = r;
+    var links = document.querySelectorAll(".js-dl");
+    for (var i = 0; i < links.length; i++) if (r.url) links[i].href = r.url;
+    var z = document.querySelectorAll(".js-zip, .js-zip-name");
+    for (var j = 0; j < z.length; j++) if (r.name) z[j].textContent = r.name;
+    renderMeta();
+  }
+  function fromApi(d) {
+    if (!d || !d.tag_name) return null;
+    var asset = null, a = d.assets || [];
+    for (var i = 0; i < a.length; i++) if (/setup.*\.zip$/i.test(a[i].name)) { asset = a[i]; break; }
+    if (!asset) for (var k = 0; k < a.length; k++) if (/\.zip$/i.test(a[k].name)) { asset = a[k]; break; }
+    var sha = asset && typeof asset.digest === "string" && asset.digest.indexOf("sha256:") === 0 ? asset.digest.slice(7) : "";
+    var url = asset && /^https:\/\/github\.com\//.test(asset.browser_download_url) ? asset.browser_download_url : "";
+    return {
+      version: String(d.tag_name).replace(/^v/i, ""),
+      date: d.published_at || "",
+      name: asset ? asset.name : "",
+      size: asset ? asset.size : 0,
+      url: url,
+      sha: /^[0-9a-f]{64}$/i.test(sha) ? sha : ""
+    };
+  }
+  function load() {
+    var KEY = "iosm-rel-v1";
+    try {
+      var c = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (c && Date.now() - c.t < 3600000 && c.r) { apply(c.r); return; }
+    } catch (e) {}
+    if (!window.fetch) return;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+      headers: { "Accept": "application/vnd.github+json" },
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }).then(function (d) {
+      clearTimeout(timer);
+      var r = fromApi(d);
+      if (!r) return;
+      try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), r: r })); } catch (e) {}
+      apply(r);
+    }).catch(function () { clearTimeout(timer); /* giữ link /releases/latest */ });
+  }
+
+  /* ---------- Banner: tự chuyển cảnh liên tục ---------- */
+  (function () {
+    var st = document.getElementById("stage"), now = 0;
+    var tabs = [].slice.call(st.querySelectorAll("button[data-s]")).sort(function (a, b) {
+      return a.getAttribute("data-s") - b.getAttribute("data-s");
+    });
+    var txt = st.querySelectorAll(".txt > .s"), pane = st.querySelectorAll(".panes > .s");
+    function show(n) {
+      now = (n + tabs.length) % tabs.length;
+      for (var i = 0; i < tabs.length; i++) {
+        var on = i === now;
+        tabs[i].classList.toggle("on", on);
+        tabs[i].setAttribute("aria-pressed", on ? "true" : "false");
+        txt[i].classList.toggle("on", on);
+        pane[i].classList.toggle("on", on);
+      }
+      /* màn hình nhỏ: kéo hàng tab tới tab đang mở, không làm trang nhảy */
+      var row = tabs[now].parentNode;
+      if (row.scrollWidth > row.clientWidth) row.scrollLeft = tabs[now].offsetLeft - row.offsetLeft - 40;
+    }
+    tabs.forEach(function (b, i) {
+      b.addEventListener("click", function () { show(i); });
+      /* vạch chạy hết thì sang tab sau */
+      b.querySelector("i").addEventListener("animationend", function () { if (i === now) show(now + 1); });
+    });
+    var sc = st.querySelector(".scene");
+    /* vuốt trên màn hình cảm ứng */
+    var x0 = null, y0 = 0;
+    sc.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    sc.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(now + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    show(0);
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+    if (!calm) st.classList.add("play");
+    var top = document.querySelector(".top");
+    function bar() { top.classList.toggle("solid", window.pageYOffset > 20); }
+    window.addEventListener("scroll", bar, { passive: true });
+    bar();
+  })();
+
+  /* ---------- Hiện dần khi cuộn ---------- */
+  var els = document.querySelectorAll(".rv");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    els.forEach(function (e) { io.observe(e); });
+  } else {
+    els.forEach(function (e) { e.classList.add("in"); });
+  }
+
+  setLang(start);
+  load();
+})();
+</script>
+</body>
+</html>
